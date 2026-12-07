@@ -4,7 +4,7 @@ from pathlib import Path
 
 COMMIT = "__COMMIT__"
 CONFIG = "configs/score_pilot_A.yaml"
-REPO = "https://github.com/Nexonus/AudioCFG_WIMU_06_2026"
+REPO = "https://github.com/Yibux/AudioCFG_WIMU_06_2026_Ind"
 WORK = Path("/kaggle/working")
 SRC = WORK / "AudioCFG"
 

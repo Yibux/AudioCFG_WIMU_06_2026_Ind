@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 COMMIT = "__COMMIT__"
-REPO = "https://github.com/Nexonus/AudioCFG_WIMU_06_2026"
+REPO = "https://github.com/Yibux/AudioCFG_WIMU_06_2026_Ind"
 OUT = Path("/kaggle/working")
 
 subprocess.run(

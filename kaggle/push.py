@@ -30,7 +30,7 @@ def main(job: str, *params: str) -> None:
         if re.search(r"__[A-Z]+__", text):
             sys.exit("unfilled __PLACEHOLDER__ in run.py: pass KEY=VALUE")
         run.write_text(text, encoding="utf-8")
-        kaggle = Path(sys.executable).with_name("kaggle")
+        kaggle = shutil.which("kaggle") or Path(sys.executable).with_name("kaggle")
         res = subprocess.run(
             [str(kaggle), "kernels", "push", "-p", tmp], capture_output=True, text=True, check=True
         )

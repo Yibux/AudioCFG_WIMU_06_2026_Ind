@@ -11,7 +11,7 @@ RUNS = [
     ("configs/null_music_C.yaml", [2026, 2027, 2028]),
 ]
 SMOKE = False
-REPO = "https://github.com/Nexonus/AudioCFG_WIMU_06_2026"
+REPO = "https://github.com/Yibux/AudioCFG_WIMU_06_2026_Ind"
 WORK = Path("/kaggle/working")
 SRC = WORK / "AudioCFG"
 LATENTS = WORK / "latents"
