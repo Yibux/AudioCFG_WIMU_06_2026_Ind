@@ -270,7 +270,13 @@ def stage0_report(
 
 
 @app.command("ablation-report")
-def ablation_report(score_dir: Path, out: Path, ref: str = "Z", n_boot: int = 1000) -> None:
+def ablation_report(
+    score_dirs: list[Path],
+    out: Path = typer.Option(..., help="report directory"),
+    ref: str = "Z",
+    n_boot: int = 1000,
+) -> None:
+    """Scores of several runs (parts, ablation_iso) are pooled; clips pair on prompt, seed, g."""
     import json
 
     import pandas as pd
@@ -280,7 +286,10 @@ def ablation_report(score_dir: Path, out: Path, ref: str = "Z", n_boot: int = 10
     from audiocfg.repro.config import ScoreConfig
     from audiocfg.repro.manifest import build_manifest, write_manifest
 
-    scores = pd.read_parquet(score_dir / "scores.parquet")
+    scores = pd.concat([pd.read_parquet(d / "scores.parquet") for d in score_dirs])
+    scores = scores.drop_duplicates(["null", "prompt_id", "sample", "guidance"]).reset_index(
+        drop=True
+    )
     out.mkdir(parents=True, exist_ok=True)
     csv = dict(index=False, lineterminator="\n", float_format="%.6g")
     table = summary(scores)
@@ -290,11 +299,11 @@ def ablation_report(score_dir: Path, out: Path, ref: str = "Z", n_boot: int = 10
     check_ci(matched_clap(scores, ref, n_boot=n_boot)).to_csv(paths["matched_clap"], **csv)
     paths["plot"] = out / "clap_pq.png"
     plot(table, paths["plot"], ref)
-    score_manifest = json.loads((score_dir / "manifest.json").read_text())
+    score_manifest = json.loads((score_dirs[0] / "manifest.json").read_text())
     cfg = ScoreConfig.model_validate(score_manifest["config"])
     manifest = build_manifest(
         cfg,
-        inputs={"scores": score_dir / "scores.parquet"},
+        inputs={f"scores_{d.name}": d / "scores.parquet" for d in score_dirs},
         outputs=paths,
         extra={"ref": ref, "n_boot": n_boot, "clips": len(scores)},
     )

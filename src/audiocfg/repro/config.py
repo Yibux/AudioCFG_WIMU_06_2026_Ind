@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import ClassVar, TypeVar
+from typing import ClassVar, Literal, TypeVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, model_serializer, model_validator
 
 T = TypeVar("T", bound="StageConfig")
 
@@ -86,6 +86,9 @@ class Variant(BaseModel):
     start: int = 1
     end: int | None = None
     parallel: bool = False
+    # keep g along d and add the side part of the window null ("null") or a random one
+    # of the same norm ("random")
+    side: Literal["null", "random"] | None = None
     g_curve: str | None = None
     outside_g: float | None = None
     cads_noise: float = 0.0
@@ -96,11 +99,21 @@ class Variant(BaseModel):
     def _check(self):
         if self.parallel and (self.window_null is None or self.base_null != "zero"):
             raise ValueError("parallel needs window_null and the zero null outside it")
+        if self.side and (self.window_null is None or self.base_null != "zero" or self.parallel):
+            raise ValueError("side needs window_null, the zero null outside it and no parallel")
         if self.g_curve and self.window_null:
             raise ValueError("g_curve changes g only; use it with one null")
         if not 0 <= self.cads_tau[0] < self.cads_tau[1] <= 1:
             raise ValueError("cads_tau must satisfy 0 <= tau1 < tau2 <= 1")
         return self
+
+    @model_serializer(mode="wrap")
+    def _drop_unset_side(self, handler):
+        # added after ablation part 0: keeps the hash of configs/ablation_dev.yaml
+        data = handler(self)
+        if self.side is None:
+            data.pop("side", None)
+        return data
 
 
 class SweepConfig(StageConfig):

@@ -31,7 +31,7 @@ def step_plan(v: Variant, g: float, steps: int, curve: np.ndarray | None = None)
     """(alpha, parallel, scale) per step: window null on/off, along-d-only CFG, guidance scale."""
     win = window(v, steps)
     has_window_null = v.window_null is not None
-    alpha = win & has_window_null & (not v.parallel)
+    alpha = win & has_window_null & (not v.parallel) & (v.side is None)
     parallel = win & v.parallel
     scale = np.full(steps, float(g))
     if v.g_curve:
@@ -71,6 +71,8 @@ class Schedule:
     window_null: torch.Tensor
     alpha: torch.Tensor
     parallel: torch.Tensor
+    side: torch.Tensor
+    side_random: torch.Tensor
     scale: torch.Tensor
     cads_noise: torch.Tensor
     cads_tau: torch.Tensor
@@ -89,6 +91,8 @@ def build_schedule(variants, guidance, window_nulls, steps: int, curves=None) ->
         window_null=torch.stack(list(window_nulls)).float(),
         alpha=torch.from_numpy(np.stack([p[0] for p in plans])),
         parallel=torch.from_numpy(np.stack([p[1] for p in plans])),
+        side=torch.from_numpy(np.stack([window(v, steps) & (v.side is not None) for v in variants])),
+        side_random=torch.tensor([v.side == "random" for v in variants]),
         scale=torch.from_numpy(np.stack([p[2] for p in plans])).float(),
         cads_noise=torch.tensor([v.cads_noise for v in variants], dtype=torch.float32),
         cads_tau=torch.tensor([v.cads_tau for v in variants], dtype=torch.float32),

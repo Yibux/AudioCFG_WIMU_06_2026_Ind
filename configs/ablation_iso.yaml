@@ -1,0 +1,34 @@
+# Uwagi 7.12: which part of the window null gives the effect, along d (S_par) or orthogonal
+# to d (S_perp), and is it this direction or any of the same norm (S_rand). Same prompts and
+# seeds as ablation_dev, so clips pair with its Z and S_late25: 5 x 48 x 3 = 720 clips.
+name: ablation_iso
+master_seed: 2026
+output_dir: outputs
+
+prompts: data/eval_prompts.csv
+domain: music
+prompts_per_domain: 48
+first_prompt: 0
+samples_per_prompt: 3
+seed_set: dev
+
+steps: 50
+seconds: 10.0
+batch_size: 4
+
+variants:
+  S_par25:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    parallel: true
+    guidance: [7]
+  S_perp25:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    side: "null"
+    guidance: [4.5, 7]
+  S_rand25:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    side: random
+    guidance: [4.5, 7]

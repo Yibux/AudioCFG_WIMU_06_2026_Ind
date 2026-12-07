@@ -5,12 +5,13 @@ from pathlib import Path
 
 COMMIT = "__COMMIT__"
 PART = int("__PART__")
-SWEEP = "configs/ablation_dev.yaml"
+NAME = "__CONFIG__"
+SWEEP = f"configs/{NAME}.yaml"
 CONFIG = "configs/score_ablation_dev.yaml"
 REPO = "https://github.com/Nexonus/AudioCFG_WIMU_06_2026"
 WORK = Path("/kaggle/working")
 SRC = WORK / "AudioCFG"
-SWEEP_DIR = WORK / "ablation_dev"
+SWEEP_DIR = WORK / NAME
 
 
 def sh(*cmd, cwd=SRC):
@@ -31,7 +32,7 @@ for log in generated.glob("clips_shard*.jsonl"):
 sh("audiocfg", "collect-sweep", "--config", SWEEP, "--out", SWEEP_DIR)
 
 reference = next(p for p in inputs.rglob("audio") if "song" in str(p).lower() and p.is_dir())
-out = WORK / f"score_ablation_dev_p{PART}"
+out = WORK / f"score_{NAME}_p{PART}"
 sh("audiocfg", "score", SWEEP_DIR, "--reference", reference, "--config", CONFIG, "--out", out)
 shutil.copy(SWEEP_DIR / "clips.parquet", out)
 shutil.copy(SWEEP_DIR / "manifest.json", out / "sweep_manifest.json")

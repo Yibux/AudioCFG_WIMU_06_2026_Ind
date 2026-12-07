@@ -40,6 +40,25 @@ def null_projection(
     return torch.stack([beta, g_eff, rho], dim=1)
 
 
+def side_part(uncond: torch.Tensor, cond: torch.Tensor, probe: torch.Tensor) -> torch.Tensor:
+    """Component of probe - uncond orthogonal to d = cond - uncond (float32)."""
+    d = (cond.float() - uncond.float()).flatten(1)
+    delta = (probe.float() - uncond.float()).flatten(1)
+    beta = (delta * d).sum(1) / d.pow(2).sum(1)
+    return (delta - beta[:, None] * d).view(cond.shape)
+
+
+def random_side(
+    uncond: torch.Tensor, cond: torch.Tensor, side: torch.Tensor, noise: torch.Tensor
+) -> torch.Tensor:
+    """noise made orthogonal to d and rescaled to the norm of side, per clip."""
+    d = (cond.float() - uncond.float()).flatten(1)
+    n = noise.float().flatten(1)
+    n = n - ((n * d).sum(1) / d.pow(2).sum(1))[:, None] * d
+    n = n * (side.flatten(1).norm(dim=1) / n.norm(dim=1))[:, None]
+    return n.view(cond.shape)
+
+
 @dataclass
 class SampleOutput:
     audio: torch.Tensor
@@ -263,8 +282,9 @@ class StableAudio:
         """CFG with a per-clip, per-step null and scale (proposal 4.2).
 
         Per step: alpha picks the window null instead of the base null; parallel runs a third
-        pass with the window null and keeps only its component along d (S_late^par); CADS
-        noises the text tokens of the prompt, never the null.
+        pass with the window null and keeps only its component along d (S_late^par); side keeps
+        g along d and adds only the part orthogonal to d, of the window null (S_perp) or random
+        with the same norm (S_rand); CADS noises the text tokens of the prompt, never the null.
         """
         from audiocfg.generate.schedule import cads_gamma, cads_noise, t_cads
         from audiocfg.repro.seeds import derive_seed
@@ -282,6 +302,7 @@ class StableAudio:
 
         dev = self.device
         alpha, parallel = schedule.alpha.to(dev), schedule.parallel.to(dev)
+        side, side_random = schedule.side.to(dev), schedule.side_random.to(dev)
         scale = schedule.scale.to(dev)
         strength = schedule.cads_noise.to(dev)
         use_cads = bool((strength > 0).any())
@@ -290,6 +311,10 @@ class StableAudio:
 
         generators = [torch.Generator("cpu").manual_seed(int(s)) for s in seeds]
         latents = self.initial_noise(generators) * self.scheduler.init_noise_sigma
+        side_noise = None
+        if bool(side_random.any()):
+            gens = [torch.Generator("cpu").manual_seed(derive_seed(int(s), "side")) for s in seeds]
+            side_noise = self.initial_noise(gens)
         rotary = self.rotary(latents.shape[2], global_states.shape[1])
         sigmas = self.scheduler.sigmas
         norms = []
@@ -305,7 +330,7 @@ class StableAudio:
                 text = torch.where((strength > 0).view(-1, 1, 1), noised, text)
                 cond = torch.cat([text, cond_states[:, n_text:]], dim=1)
             uncond = torch.where(alpha[:, k].view(-1, 1, 1), win, base)
-            extra = bool(parallel[:, k].any())
+            extra = bool(parallel[:, k].any() or side[:, k].any())
             states = [uncond, cond, win] if extra else [uncond, cond]
             n = len(states)
             model_in = self.scheduler.scale_model_input(torch.cat([latents] * n), t)
@@ -319,6 +344,14 @@ class StableAudio:
             if extra:
                 g_eff = null_projection(u, c, rest[0], g)[:, 1]
                 v = torch.where(parallel[:, k].view(-1, 1, 1), combine_cfg(u, c, g_eff), v)
+                if bool(side[:, k].any()):
+                    s = side_part(u, c, rest[0])
+                    if side_noise is not None:
+                        r = random_side(u, c, s, side_noise)
+                        s = torch.where(side_random.view(-1, 1, 1), r, s)
+                    plain = combine_cfg(u, c, g).float()
+                    v_side = (plain + (1 - g.float()).view(-1, 1, 1) * s).to(v.dtype)
+                    v = torch.where(side[:, k].view(-1, 1, 1), v_side, v)
             latents = self.scheduler.step(v, t, latents, generator=generators).prev_sample
 
         return SampleOutput(

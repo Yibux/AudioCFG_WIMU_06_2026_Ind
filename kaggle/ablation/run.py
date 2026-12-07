@@ -5,12 +5,13 @@ from pathlib import Path
 
 COMMIT = "__COMMIT__"
 PART = int("__PART__")
-PARTS = 3
-CONFIG = "configs/ablation_dev.yaml"
+PARTS = int("__PARTS__")
+NAME = "__CONFIG__"
+CONFIG = f"configs/{NAME}.yaml"
 REPO = "https://github.com/Nexonus/AudioCFG_WIMU_06_2026"
 WORK = Path("/kaggle/working")
 SRC = WORK / "AudioCFG"
-OUT = WORK / "ablation_dev"
+OUT = WORK / NAME
 
 
 def sh(*cmd, cwd=SRC):
