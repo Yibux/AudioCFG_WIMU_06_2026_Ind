@@ -19,12 +19,22 @@ def summary(scores: pd.DataFrame) -> pd.DataFrame:
     return scores.groupby(["null", "guidance"], as_index=False).agg(**agg)
 
 
-def paired_vs_ref(scores: pd.DataFrame, ref: str = "Z", metrics=("clap", "PQ", "CE"), seed=0):
-    """Variant minus ref on the same prompt, seed and g; mean over seeds, CI by prompts."""
+PAIRED = ("clap", "clap_general", "PQ", "CE", "PC")
+
+
+def paired_vs_ref(scores: pd.DataFrame, ref: str = "Z", metrics=PAIRED, seed=0, unclipped=False):
+    """Variant minus ref on the same prompt, seed and g; mean over seeds, CI by prompts.
+
+    unclipped keeps only pairs where neither clip has a sample with |x| > 1.
+    """
+    metrics = [m for m in metrics if m in scores]
     base = scores[scores["null"] == ref].set_index(PAIR)
     rows = []
     for (null, g), part in scores[scores["null"] != ref].groupby(["null", "guidance"]):
-        joined = part.set_index(PAIR).join(base[list(metrics)], rsuffix="_ref", how="inner")
+        cols = metrics + ["clipped_frac"]
+        joined = part.set_index(PAIR).join(base[cols], rsuffix="_ref", how="inner")
+        if unclipped:
+            joined = joined[(joined["clipped_frac"] == 0) & (joined["clipped_frac_ref"] == 0)]
         if joined.empty:
             continue
         per_prompt = joined.groupby(level="prompt_id")
@@ -102,7 +112,7 @@ def plot(table: pd.DataFrame, path, ref: str = "Z", metric: str = "PQ") -> None:
             textcoords="offset points",
         )
     families = sorted({n.rstrip("0123456789") for n in table["null"]} - {ref})
-    colors = dict(zip(families, plt.cm.tab10.colors, strict=False))
+    colors = {f: plt.cm.tab20(i % 20) for i, f in enumerate(families)}
     markers = {3: "o", 4.5: "s", 7: "^", 9: "D"}
     for null, part in table[table["null"] != ref].groupby("null"):
         fam = null.rstrip("0123456789")

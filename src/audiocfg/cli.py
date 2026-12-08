@@ -293,9 +293,12 @@ def ablation_report(
     out.mkdir(parents=True, exist_ok=True)
     csv = dict(index=False, lineterminator="\n", float_format="%.6g")
     table = summary(scores)
-    paths = {k: out / f"{k}.csv" for k in ("summary", "paired_vs_ref", "matched_clap")}
+    names = ("summary", "paired_vs_ref", "paired_vs_ref_unclipped", "matched_clap")
+    paths = {k: out / f"{k}.csv" for k in names}
     table.to_csv(paths["summary"], **csv)
     check_ci(paired_vs_ref(scores, ref)).to_csv(paths["paired_vs_ref"], **csv)
+    unclipped = paired_vs_ref(scores, ref, unclipped=True)
+    check_ci(unclipped).to_csv(paths["paired_vs_ref_unclipped"], **csv)
     check_ci(matched_clap(scores, ref, n_boot=n_boot)).to_csv(paths["matched_clap"], **csv)
     paths["plot"] = out / "clap_pq.png"
     plot(table, paths["plot"], ref)
