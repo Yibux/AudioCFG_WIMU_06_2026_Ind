@@ -27,7 +27,7 @@
   },
   "config_class": "ScoreConfig",
   "config_hash": "57d33ce20cd480d01d03d284ca747fe5c1073ee9b479eb01d53e3c84d7577712",
-  "created_utc": "2026-12-08T17:37:13+00:00",
+  "created_utc": "2026-12-08T17:46:31+00:00",
   "device": {
     "cuda": false,
     "cuda_version": null
@@ -39,8 +39,8 @@
   },
   "git": {
     "branch": "feature/phase-0",
-    "commit": "561e468a35947af9ca6946279eea480d0778b897",
-    "dirty": true
+    "commit": "f9aab83cd5d18cd08f94e1b19b1561a26b38de34",
+    "dirty": false
   },
   "inputs": {
     "scores_score_ablation_dev_p0": {
