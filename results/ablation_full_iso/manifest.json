@@ -1,0 +1,104 @@
+{
+  "command": [
+    "C:\\Users\\kubas\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\audiocfg",
+    "ablation-report",
+    "results/score_ablation_dev_p0",
+    "results/score_ablation_dev_p1",
+    "results/score_ablation_dev_p2",
+    "results/score_ablation_iso_p0",
+    "--out",
+    "results/ablation_full_iso"
+  ],
+  "config": {
+    "aesthetics": "facebook/audiobox-aesthetics@9b1dd8e5df9af7216e836a98974fe3b82c56ded6",
+    "batch_size": 16,
+    "clap_models": {
+      "general": "laion/larger_clap_general@ada0c23a36c4e8582805bb38fec3905903f18b41",
+      "music": "laion/larger_clap_music_and_speech@195c3a3e68faebb3e2088b9a79e79b43ddbda76b"
+    },
+    "master_seed": 2026,
+    "name": "score_ablation_dev",
+    "output_dir": "outputs",
+    "primary_clap": {
+      "music": "music",
+      "sfx": "general"
+    },
+    "reference_offset": 30.0,
+    "reference_tracks": 300,
+    "seconds": 10.0
+  },
+  "config_class": "ScoreConfig",
+  "config_hash": "57d33ce20cd480d01d03d284ca747fe5c1073ee9b479eb01d53e3c84d7577712",
+  "created_utc": "2026-12-12T13:23:10+00:00",
+  "device": {
+    "cuda": false,
+    "cuda_version": null
+  },
+  "extra": {
+    "clips": 9504,
+    "n_boot": 1000,
+    "ref": "Z"
+  },
+  "git": {
+    "branch": "feature/phase-0",
+    "commit": "e1da5ec444aa617a05e5ae5cbd5211e6b0bc5682",
+    "dirty": false
+  },
+  "inputs": {
+    "scores_score_ablation_dev_p0": {
+      "path": "results\\score_ablation_dev_p0\\scores.parquet",
+      "sha256": "d1f6532fefcc0c8a96ede7f92053e92513882a116b86cee9ca22791e71626df2"
+    },
+    "scores_score_ablation_dev_p1": {
+      "path": "results\\score_ablation_dev_p1\\scores.parquet",
+      "sha256": "5a20fa99a54cdca836135689a2d110d4d30fea8a8b48ad442b220fcc82b44eed"
+    },
+    "scores_score_ablation_dev_p2": {
+      "path": "results\\score_ablation_dev_p2\\scores.parquet",
+      "sha256": "f0d1e33f658d8aa62914e0328ac324bf70bfaf2725f70ba10ac6af1d673f7792"
+    },
+    "scores_score_ablation_iso_p0": {
+      "path": "results\\score_ablation_iso_p0\\scores.parquet",
+      "sha256": "8d9df84347a0cd577de68305d37c46023441caab4339cbed3c4f81cabe4ae576"
+    }
+  },
+  "outputs": {
+    "matched_clap": {
+      "path": "results\\ablation_full_iso\\matched_clap.csv",
+      "sha256": "ebdac157f6e23a4ea082a746dc76418a1e6faa8516afb5cc5d014b3a77f6a2e3"
+    },
+    "paired_vs_ref": {
+      "path": "results\\ablation_full_iso\\paired_vs_ref.csv",
+      "sha256": "ea9b39db99fdc44c8ea36c9a7165e886a1457b253cc3da99f810f6cd925554e7"
+    },
+    "paired_vs_ref_unclipped": {
+      "path": "results\\ablation_full_iso\\paired_vs_ref_unclipped.csv",
+      "sha256": "23b23f87e53ea7020de261a7a74be48266995ecd78298dfc59a562bd0a854f03"
+    },
+    "plot": {
+      "path": "results\\ablation_full_iso\\clap_pq.png",
+      "sha256": "4b6b9ed98baae36bf917770b67741da31401303194b74ab3ad485b94a66d08e2"
+    },
+    "summary": {
+      "path": "results\\ablation_full_iso\\summary.csv",
+      "sha256": "30b65e4891f1580c10bccd5cfefc9d34ffa5291a756c09af8ddd968f1aff7215"
+    }
+  },
+  "packages": {
+    "accelerate": null,
+    "audiobox_aesthetics": null,
+    "audiocfg": "0.1.0",
+    "diffusers": "0.43.0",
+    "librosa": null,
+    "numpy": "2.0.0",
+    "pandas": "2.2.3",
+    "safetensors": "0.8.0",
+    "scipy": "1.18.1",
+    "soundfile": null,
+    "torch": "2.15.0",
+    "torchaudio": null,
+    "transformers": null
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.2"
+}

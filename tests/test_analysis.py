@@ -267,3 +267,34 @@ def test_null_replicas_report(tmp_path):
     )
     rep = probe_spread(blocks, "strength", ["steps"])
     assert len(rep) == 1 and rep["mean"].iat[0] == 2.0 and rep["count"].iat[0] == 2
+
+
+def test_extreme_pairs_blind_and_by_delta():
+    from audiocfg.listen.abx import extreme_pairs
+
+    rows = []
+    for p in range(6):
+        for k in range(2):
+            for null, pq in (("Z", 7.0), ("S", 7.0 + p + k / 10)):
+                rows.append(
+                    {"null": null, "guidance": 7.0, "prompt_id": f"p{p}", "sample": k}
+                    | {"text": f"t{p}", "clip": f"{null}/p{p}_s{k}_g7.flac"}
+                    | {"PQ": pq, "PC": 0.0, "CE": 0.0, "clap": 0.0}
+                )
+    pairs = extreme_pairs(pd.DataFrame(rows), "S", "Z", k=2)
+    assert pairs.equals(extreme_pairs(pd.DataFrame(rows), "S", "Z", k=2))
+    top = pairs[pairs.condition == "top"].set_index("prompt_id")
+    bottom = pairs[pairs.condition == "bottom"].set_index("prompt_id")
+    assert set(top.index) == {"p5", "p4"} and (top["sample"] == 1).all()
+    assert set(bottom.index) == {"p0", "p1"} and (bottom["sample"] == 0).all()
+    for _, r in pairs.iterrows():
+        learned = r["clip_a"] if r["a_is"] == "learned" else r["clip_b"]
+        assert learned.startswith("S/") and f"_s{r['sample']}_" in learned
+
+
+def test_tally_skips_questions_missing_in_answers():
+    from audiocfg.listen.abx import make_pairs, tally
+
+    pairs = make_pairs(_toy_clips())
+    answers = pd.DataFrame({"listener": "x", "pair_id": pairs["pair_id"], "quality": "A"})
+    assert set(tally(answers, pairs)["question"]) == {"quality"}

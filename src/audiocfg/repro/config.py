@@ -129,8 +129,10 @@ class SweepConfig(StageConfig):
     batch_size: int = 4
     domain: str | None = None
     variants: dict[str, Variant] = {}
+    # csv with prompt_id, sample: generate only these clips (listening pairs)
+    only: Path | None = None
     # added after pilot A: left out of the hash at its default so pilot A keeps its hash
-    unhashed_defaults: ClassVar[tuple[str, ...]] = ("first_prompt", "domain", "variants")
+    unhashed_defaults: ClassVar[tuple[str, ...]] = ("first_prompt", "domain", "variants", "only")
 
 
 class Stage0Config(StageConfig):

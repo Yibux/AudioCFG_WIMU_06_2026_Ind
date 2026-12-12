@@ -450,6 +450,43 @@ def listen_pairs(
     typer.echo(f"{len(pairs)} pairs -> {out}")
 
 
+@app.command("listen-extremes")
+def listen_extremes(
+    score_dirs: list[Path],
+    out: Path = typer.Option(..., help="pairs.csv"),
+    null: str = "S_perp25",
+    ref: str = "Z",
+    g: float = 7.0,
+    k: int = 5,
+    seed: int = 2026,
+) -> None:
+    """Pairs null vs ref with the k largest and k smallest PQ change, one per prompt."""
+    import json
+
+    import pandas as pd
+
+    from audiocfg.listen.abx import extreme_pairs
+    from audiocfg.repro.config import ScoreConfig
+    from audiocfg.repro.manifest import build_manifest, write_manifest
+
+    scores = pd.concat([pd.read_parquet(d / "scores.parquet") for d in score_dirs])
+    scores = scores.drop_duplicates(["null", "prompt_id", "sample", "guidance"])
+    pairs = extreme_pairs(scores, null, ref, g, k, seed=seed)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pairs.to_csv(out, index=False, lineterminator="\n", float_format="%.6g")
+    score_manifest = json.loads((score_dirs[0] / "manifest.json").read_text())
+    cfg = ScoreConfig.model_validate(score_manifest["config"])
+    manifest = build_manifest(
+        cfg,
+        inputs={f"scores_{d.name}": d / "scores.parquet" for d in score_dirs},
+        outputs={"pairs": out},
+        extra={"null": null, "ref": ref, "g": g, "k": k, "seed": seed},
+    )
+    write_manifest(out.parent / "manifest.json", manifest)
+    shown = pairs.drop(columns=["text", "clip_a", "clip_b", "a_is"])
+    typer.echo(shown.round(3).to_string(index=False))
+
+
 @app.command("listen-audio")
 def listen_audio(
     audio_root: Path,

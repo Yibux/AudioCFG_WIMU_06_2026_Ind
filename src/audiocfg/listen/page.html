@@ -76,24 +76,32 @@ kbd { font: 12px ui-monospace, Consolas, monospace; border: 1px solid var(--line
     <div class="grid" data-q="quality"><button class="choice" data-v="A" disabled>A</button><button class="choice" data-v="B" disabled>B</button></div>
     <span class="label">2. Który klip lepiej pasuje do opisu?</span>
     <div class="grid" data-q="text"><button class="choice" data-v="A" disabled>A</button><button class="choice" data-v="B" disabled>B</button></div>
+    <span class="label">3. W którym klipie dzieje się więcej?</span>
+    <p class="note muted">Więcej instrumentów, warstw i zmian. Bez oceniania, czy to lepiej.</p>
+    <div class="grid" data-q="busy"><button class="choice" data-v="A" disabled>A</button><button class="choice" data-v="B" disabled>B</button></div>
     <div class="row"><span class="note muted" id="hint"></span><button class="primary" id="next" disabled>Dalej</button></div>
   </section>
 
   <section class="card" id="done" hidden>
     <h2>Gotowe, dzięki</h2>
-    <p>Pobierz plik z odpowiedziami i dodaj go do <code>results/listen_pilot_A/answers/</code>.</p>
+    <p>Pobierz plik z odpowiedziami i dodaj go do folderu <code>answers/</code> obok <code>pairs.csv</code> tego odsłuchu.</p>
     <div class="row"><span></span><button class="primary" id="csv">Pobierz CSV</button></div>
   </section>
 </div>
 <audio id="audio" preload="auto"></audio>
 <script>
 const PAIRS = __PAIRS__;
+const QS = [...document.querySelectorAll("[data-q]")].map((g) => g.dataset.q);
+const answered = () => QS.every((q) => choice[q]);
 const $ = (id) => document.getElementById(id);
 const audio = $("audio");
 let who = "", order = [], answers = {}, idx = 0, cur = null, playing = null;
 let heard = {}, choice = {};
 
-const key = () => "audiocfg-listen-" + who;
+// one store per pair set, so answers of an earlier test are not reused
+const fnv = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
+const SET = fnv(PAIRS.map((p) => p.text + p.a + p.b).join("|"));
+const key = () => "audiocfg-listen-" + SET + "-" + who;
 const load = () => { try { return JSON.parse(localStorage.getItem(key())) || {}; } catch { return {}; } };
 const save = () => { try { localStorage.setItem(key(), JSON.stringify({ order, answers })); } catch {} };
 
@@ -140,8 +148,8 @@ audio.addEventListener("ended", stop);
 function refresh() {
   const ok = heard.a && heard.b;
   document.querySelectorAll(".choice").forEach((b) => (b.disabled = !ok));
-  $("next").disabled = !(ok && choice.quality && choice.text);
-  $("hint").textContent = !ok ? "Najpierw odsłuchaj oba klipy." : choice.quality && choice.text ? "" : "Odpowiedz na oba pytania.";
+  $("next").disabled = !(ok && answered());
+  $("hint").textContent = !ok ? "Najpierw odsłuchaj oba klipy." : answered() ? "" : "Odpowiedz na wszystkie pytania.";
 }
 
 function show() {
@@ -173,7 +181,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 $("next").onclick = () => {
-  answers[cur.id] = { quality: choice.quality, text: choice.text, at: new Date().toISOString() };
+  answers[cur.id] = { ...choice, at: new Date().toISOString() };
   save(); idx++; show();
 };
 
@@ -194,8 +202,8 @@ $("start").onclick = () => {
 };
 
 $("csv").onclick = () => {
-  const rows = ["listener,pair_id,quality,text,at"].concat(
-    order.filter((id) => answers[id]).map((id) => [who, id, answers[id].quality, answers[id].text, answers[id].at].join(",")));
+  const rows = [["listener", "pair_id", ...QS, "at"].join(",")].concat(
+    order.filter((id) => answers[id]).map((id) => [who, id, ...QS.map((q) => answers[id][q]), answers[id].at].join(",")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
   a.download = `${who}.csv`; a.click();

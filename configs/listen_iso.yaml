@@ -1,0 +1,27 @@
+# Uwagi 7.12: is the higher PQ of S_perp25 better or just simpler music (PC -0.71)?
+# Regenerates the 5 + 5 pairs S_perp25 vs Z at g = 7 with the largest and smallest dPQ
+# (results/listen_iso/pairs.csv) with the seeds of ablation_dev / ablation_iso: 20 clips.
+name: listen_iso
+master_seed: 2026
+output_dir: outputs
+
+prompts: data/eval_prompts.csv
+domain: music
+prompts_per_domain: 48
+first_prompt: 0
+samples_per_prompt: 3
+seed_set: dev
+only: results/listen_iso/pairs.csv
+
+steps: 50
+seconds: 10.0
+batch_size: 4
+
+variants:
+  Z:
+    guidance: [7]
+  S_perp25:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    side: "null"
+    guidance: [7]

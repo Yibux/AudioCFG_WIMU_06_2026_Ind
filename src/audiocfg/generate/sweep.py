@@ -44,7 +44,7 @@ def sweep_prompts(cfg: SweepConfig) -> pd.DataFrame:
 
 
 def input_files(cfg: SweepConfig) -> dict[str, str]:
-    files = {"prompts": str(cfg.prompts)}
+    files = {"prompts": str(cfg.prompts)} | ({"only": str(cfg.only)} if cfg.only else {})
     specs = dict(cfg.nulls)
     for name, v in cfg.variants.items():
         specs |= {f"{name}_base": v.base_null, f"{name}_window": v.window_null or ""}
@@ -71,6 +71,9 @@ def build_jobs(prompts: pd.DataFrame, cfg: SweepConfig) -> list[Job]:
                 nulls = [SHARED] if g == 1 else list(cfg.nulls)
                 for null in nulls:
                     jobs.append(Job(row.prompt_id, row.domain, row.text, k, seed, float(g), null))
+    if cfg.only:
+        keep = set(pd.read_csv(cfg.only)[["prompt_id", "sample"]].itertuples(index=False))
+        jobs = [j for j in jobs if (j.prompt_id, j.sample) in keep]
     return jobs
 
 

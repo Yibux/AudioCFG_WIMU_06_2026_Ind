@@ -1,0 +1,11 @@
+pair_id,condition,prompt_id,text,sample,g_learned,g_zero,clip_a,clip_b,a_is,d_PQ,d_PC,d_CE,d_clap
+p00,bottom,sd_1408401,"A quartet of drums, double bass, piano and saxophone performing a slow and beautiful jazz song perfect for an evening in a café.",0,7,7,Z/sd_1408401_s0_g7.flac,S_perp25/sd_1408401_s0_g7.flac,zero,-0.374962,-0.389441,-0.361752,0.019236
+p01,top,sd_1093793,Electronic disco music about love that builds up quickly and has a dance beat to it,0,7,7,S_perp25/sd_1093793_s0_g7.flac,Z/sd_1093793_s0_g7.flac,learned,1.15727,0.47101,1.62697,0.0367402
+p02,bottom,sd_415590,"An instrumental trip hop track, with a slow electronic beat dominated by synth pads, delayed guitar and guitar effects.",0,7,7,Z/sd_415590_s0_g7.flac,S_perp25/sd_415590_s0_g7.flac,zero,-0.364707,-2.84805,-2.05654,-0.0637357
+p03,bottom,sd_208937,Soothing ambient soundscape with characteristic piano flourishes and a soft drum backdrop,0,7,7,S_perp25/sd_208937_s0_g7.flac,Z/sd_208937_s0_g7.flac,learned,-0.370507,0.168241,0.518428,0.0677933
+p04,top,sd_1162019,energetic rock song with an enigmatic verse but lightful and positive chorus,2,7,7,Z/sd_1162019_s2_g7.flac,S_perp25/sd_1162019_s2_g7.flac,zero,0.975998,-0.103189,1.10756,-0.0631173
+p05,bottom,sd_938054,A delightful chord progression on an acoustic guitar later accompanied by an ukelele and harmonica.,1,7,7,Z/sd_938054_s1_g7.flac,S_perp25/sd_938054_s1_g7.flac,zero,-0.570133,-0.276644,-0.596394,-0.0319469
+p06,top,sd_1321940,This song reminds me some film and movie scenes in which there is a lot of tension and fear,1,7,7,S_perp25/sd_1321940_s1_g7.flac,Z/sd_1321940_s1_g7.flac,learned,1.64947,-3.78908,0.348525,-0.00538304
+p07,top,sd_415590,"An instrumental trip hop track, with a slow electronic beat dominated by synth pads, delayed guitar and guitar effects.",1,7,7,Z/sd_415590_s1_g7.flac,S_perp25/sd_415590_s1_g7.flac,zero,1.37896,-2.23164,-0.633652,-0.00957778
+p08,bottom,sd_1180633,Repetitive dancefloor track with loud synths and a simple beat,0,7,7,Z/sd_1180633_s0_g7.flac,S_perp25/sd_1180633_s0_g7.flac,zero,-0.436328,-2.43551,-1.22425,-0.084363
+p09,top,sd_617330,"Cheerful French love song in a reggae style, and with chorus in English.",0,7,7,Z/sd_617330_s0_g7.flac,S_perp25/sd_617330_s0_g7.flac,zero,1.49185,-2.5067,-1.29709,-0.0899676

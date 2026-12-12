@@ -156,3 +156,32 @@ def test_variant_sweep_builds_one_schedule_per_batch(tmp_path):
         "null_L_base",
         "null_S_late3_window",
     }
+
+
+def test_only_keeps_listed_clips_and_hash(tmp_path):
+    cfg = make_cfg(tmp_path)
+    only = tmp_path / "only.csv"
+    pd.DataFrame({"prompt_id": ["music_1"], "sample": [1]}).to_csv(only, index=False)
+    picked = make_cfg(tmp_path, only=only)
+    full = build_jobs(sweep_prompts(cfg), cfg)
+    jobs = build_jobs(sweep_prompts(picked), picked)
+    assert jobs == [j for j in full if (j.prompt_id, j.sample) == ("music_1", 1)] and jobs
+    assert make_cfg(tmp_path).config_hash() == cfg.config_hash() != picked.config_hash()
+    assert input_files(picked)["only"] == str(only)
+
+
+def test_listen_iso_regenerates_scored_clips():
+    from pathlib import Path
+
+    cfg = SweepConfig.from_yaml("configs/listen_iso.yaml")
+    iso = SweepConfig.from_yaml("configs/ablation_iso.yaml")
+    jobs = build_jobs(sweep_prompts(cfg), cfg)
+    pairs = pd.read_csv(Path(cfg.only))
+    assert len(jobs) == 2 * len(pairs) == 20
+    seeds = {(j.prompt_id, j.sample): j.seed for j in build_jobs(sweep_prompts(iso), iso)}
+    clips = set(pairs.clip_a) | set(pairs.clip_b)
+    assert {j.clip for j in jobs} == clips
+    assert all(seeds[(j.prompt_id, j.sample)] == j.seed for j in jobs)
+    assert cfg.variants["S_perp25"] == iso.variants["S_perp25"].model_copy(
+        update={"guidance": (7.0,)}
+    )

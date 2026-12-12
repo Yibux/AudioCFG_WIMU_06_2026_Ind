@@ -9,7 +9,7 @@ import pandas as pd
 from audiocfg.analysis.bootstrap import paired_ci
 
 CONDITIONS = {"matched_clap": (7.0, 2.0), "same_g": (7.0, 7.0)}
-QUESTIONS = ("quality", "text")
+QUESTIONS = ("quality", "text", "busy")
 
 
 def make_pairs(clips: pd.DataFrame, domain="music", conditions=CONDITIONS, seed=2026):
@@ -44,11 +44,44 @@ def make_pairs(clips: pd.DataFrame, domain="music", conditions=CONDITIONS, seed=
     return pairs
 
 
+def extreme_pairs(scores, null, ref="Z", g=7.0, k=5, metric="PQ", seed=2026):
+    """k pairs (distinct prompts) with the largest and k with the smallest null - ref change."""
+    keys = ["prompt_id", "sample"]
+    sides = [
+        scores[(scores["null"] == n) & (scores["guidance"] == g)].set_index(keys)
+        for n in (null, ref)
+    ]
+    cols = ["PQ", "PC", "CE", "clap"]
+    d = (sides[0][cols] - sides[1][cols]).add_prefix("d_").dropna()
+    d = d.join(sides[0][["text", "clip"]]).join(sides[1]["clip"].rename("ref_clip")).reset_index()
+    d = d.sort_values([f"d_{metric}", "prompt_id", "sample"], ascending=[False, True, True])
+    picks = {
+        "top": d.drop_duplicates("prompt_id").head(k),
+        "bottom": d.iloc[::-1].drop_duplicates("prompt_id").head(k),
+    }
+    rng = np.random.default_rng(seed)
+    rows = []
+    for cond, part in picks.items():
+        for r in part.itertuples():
+            a_learned = bool(rng.integers(2))
+            rows.append(
+                {"condition": cond, "prompt_id": r.prompt_id, "text": r.text, "sample": r.sample}
+                | {"g_learned": g, "g_zero": g}
+                | {"clip_a": r.clip if a_learned else r.ref_clip}
+                | {"clip_b": r.ref_clip if a_learned else r.clip}
+                | {"a_is": "learned" if a_learned else "zero"}
+                | {c: getattr(r, c) for c in d.columns if c.startswith("d_")}
+            )
+    pairs = pd.DataFrame(rows).sample(frac=1, random_state=seed).reset_index(drop=True)
+    pairs.insert(0, "pair_id", [f"p{i:02d}" for i in range(len(pairs))])
+    return pairs
+
+
 def tally(answers: pd.DataFrame, pairs: pd.DataFrame, seed=0) -> pd.DataFrame:
     df = answers.merge(pairs[["pair_id", "condition", "a_is"]], on="pair_id")
     rows = []
     for cond, part in df.groupby("condition"):
-        for q in QUESTIONS:
+        for q in [q for q in QUESTIONS if q in part]:
             learned = ((part[q] == "A") == (part["a_is"] == "learned")).astype(float)
             per_pair = learned.groupby(part["pair_id"]).mean()
             ci = paired_ci(per_pair.to_numpy(), seed=seed)
