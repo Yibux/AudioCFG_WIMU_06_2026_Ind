@@ -46,20 +46,22 @@ def paired_vs_ref(scores: pd.DataFrame, ref: str = "Z", metrics=PAIRED, seed=0, 
     return pd.DataFrame(rows)
 
 
-def _matched(means: pd.DataFrame, null, g, metric, ref):
+def _matched(means: pd.DataFrame, null, g, metric, ref, x="clap"):
     curve = means.loc[ref]
     g_star, y_star = match_on_curve(
-        curve["clap"].to_numpy(),
+        curve[x].to_numpy(),
         curve[metric].to_numpy(),
         curve.index.to_numpy(),
-        means.at[(null, g), "clap"],
+        means.at[(null, g), x],
     )
     return g_star, means.at[(null, g), metric] - y_star
 
 
-def matched_clap(scores, ref="Z", metrics=("PQ", "CE"), n_boot=1000, seed=0, level=0.95):
-    """Variant vs the ref curve at the same mean CLAP (not the same g); CI by resampling prompts."""
-    cols = ["clap", *metrics]
+def matched_clap(
+    scores, ref="Z", metrics=("PQ", "CE"), n_boot=1000, seed=0, level=0.95, x="clap"
+):
+    """Variant vs the ref curve at the same mean CLAP (column x); CI by resampling prompts."""
+    cols = [x, *metrics]
     rng = np.random.default_rng(seed)
     prompts = np.sort(scores["prompt_id"].unique())
     sums = scores.groupby(["prompt_id", "null", "guidance"])[cols].agg(["sum", "count"])
@@ -79,8 +81,8 @@ def matched_clap(scores, ref="Z", metrics=("PQ", "CE"), n_boot=1000, seed=0, lev
         if null == ref:
             continue
         for m in metrics:
-            g_star, delta = _matched(means, null, g, m, ref)
-            draws = np.array([_matched(b, null, g, m, ref)[1] for b in boots])
+            g_star, delta = _matched(means, null, g, m, ref, x)
+            draws = np.array([_matched(b, null, g, m, ref, x)[1] for b in boots])
             ok = ~np.isnan(draws)
             lo, hi = (
                 np.quantile(draws[ok], [(1 - level) / 2, (1 + level) / 2])

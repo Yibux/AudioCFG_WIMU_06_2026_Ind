@@ -314,6 +314,41 @@ def ablation_report(
     typer.echo(table.round(3).to_string())
 
 
+@app.command("select-dev")
+def select_dev(
+    score_dirs: list[Path],
+    config: Path = Path("configs/select_dev.yaml"),
+    out: Path = Path("results/select_dev"),
+) -> None:
+    """Proposal 4.3: which S_late configurations meet conditions 2-4 on dev."""
+    import pandas as pd
+
+    from audiocfg.analysis.selection import prompt_table, screen
+    from audiocfg.repro.config import SelectConfig
+    from audiocfg.repro.manifest import build_manifest, write_manifest
+
+    cfg = SelectConfig.from_yaml(config)
+    keys = ["null", "prompt_id", "sample", "guidance"]
+    scores = pd.concat([pd.read_parquet(d / "scores.parquet") for d in score_dirs])
+    diversity = pd.concat([pd.read_parquet(d / "diversity.parquet") for d in score_dirs])
+    pp = prompt_table(
+        scores.drop_duplicates(keys), diversity.drop_duplicates(["null", "prompt_id", "guidance"])
+    )
+    table, matched = screen(pp, cfg)
+    out.mkdir(parents=True, exist_ok=True)
+    csv = dict(index=False, lineterminator="\n", float_format="%.6g")
+    paths = {"screen": out / "screen.csv", "matched": out / "matched.csv"}
+    paths |= {"prompt_means": out / "prompt_means.csv"}
+    table.to_csv(paths["screen"], **csv)
+    matched.to_csv(paths["matched"], **csv)
+    pp.to_csv(paths["prompt_means"], **csv)
+    kinds = ("scores", "diversity")
+    inputs = {f"{k}_{d.name}": d / f"{k}.parquet" for d in score_dirs for k in kinds}
+    write_manifest(out / "manifest.json", build_manifest(cfg, inputs=inputs, outputs=paths))
+    shown = ["null", "guidance", "clap_model", "pc_lo", "ccds_lo", "net_worse_hi", "passes"]
+    typer.echo(table[shown].round(3).to_string(index=False))
+
+
 @app.command("null-replicas-report")
 def null_replicas_report(
     results: Path = Path("results"), out: Path = Path("results/null_replicas")

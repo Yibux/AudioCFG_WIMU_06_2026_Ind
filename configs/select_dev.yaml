@@ -1,0 +1,18 @@
+# Proposal 4.3: candidate S* is an S_late variant (null N* or N*_late, one threshold) with its
+# main g'; only configurations that already meet conditions 2-5 of section 5.2 on dev count.
+# Margins are those of section 5.2 (fixed before any measurement). Decision 18.12: pool is
+# S_late only (no S_perp). Condition 5 (MMD) needs CLAP embeddings, not part of this screen.
+name: select_dev
+master_seed: 2026
+output_dir: outputs
+
+candidates: [S_late20, S_late25, S_late35, SL_late25, SL_late35]
+ref: Z
+guidance: [3, 4.5, 7]
+clap_models: [music, general]
+ccds_margin: 0.02
+pc_margin: 0.20
+prompt_clap_margin: 0.05
+prompt_net_max: 0.10
+n_boot: 2000
+level: 0.95

@@ -1,0 +1,7 @@
+condition,question,listeners,learned_pref,lo,hi,pairs,answers
+bottom,quality,1,0.8,0.4,1,5,5
+bottom,text,1,0.8,0.4,1,5,5
+bottom,busy,1,0.2,0,0.6,5,5
+top,quality,1,0.8,0.4,1,5,5
+top,text,1,0.8,0.4,1,5,5
+top,busy,1,0,0,0,5,5

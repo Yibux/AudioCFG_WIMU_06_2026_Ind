@@ -169,6 +169,21 @@ class ScoreConfig(StageConfig):
     batch_size: int = 16
 
 
+class SelectConfig(StageConfig):
+    """Proposal 4.3: dev screen of S_late candidates by conditions 2-4 of section 5.2."""
+
+    candidates: tuple[str, ...]
+    ref: str = "Z"
+    guidance: tuple[float, ...] = (3.0, 4.5, 7.0)
+    clap_models: tuple[str, ...] = ("music", "general")
+    ccds_margin: float = 0.02
+    pc_margin: float = 0.20
+    prompt_clap_margin: float = 0.05
+    prompt_net_max: float = 0.10
+    n_boot: int = 2000
+    level: float = 0.95
+
+
 class CriterionConfig(StageConfig):
     guidance: tuple[float, ...] = (6.0, 7.0, 9.0)
     ccds_margin: dict[str, float]
