@@ -1,0 +1,58 @@
+# Uwagi 7.12, notebook 05. Same prompts and seeds as ablation_dev, g = 7, paired with Z.
+# E1 dose and sign: side part of N* x alpha (S_perp25 is alpha = 1, Z is alpha = 0).
+# E2 whose side part: hand text null, N* rotated at random (same norms), N*_B and N*_C.
+# 7 x 48 x 3 = 1008 clips.
+name: ablation_cause
+master_seed: 2026
+output_dir: outputs
+
+prompts: data/eval_prompts.csv
+domain: music
+prompts_per_domain: 48
+first_prompt: 0
+samples_per_prompt: 3
+seed_set: dev
+
+steps: 50
+seconds: 10.0
+batch_size: 4
+
+variants:
+  S_perp25_neg:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    side: "null"
+    side_scale: -1.0
+    guidance: [7]
+  S_perp25_half:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    side: "null"
+    side_scale: 0.5
+    guidance: [7]
+  S_perp25_x2:
+    window_null: results/null_music_v1/null_music_v1_learned_zero.safetensors
+    start: 25
+    side: "null"
+    side_scale: 2.0
+    guidance: [7]
+  S_perp25_music:
+    window_null: "t5:music"
+    start: 25
+    side: "null"
+    guidance: [7]
+  S_perp25_rot:
+    window_null: results/null_rotated/null_music_v1_rot2026.safetensors
+    start: 25
+    side: "null"
+    guidance: [7]
+  S_perp25_B:
+    window_null: results/null_music_B_s2026/null_music_B_learned_zero.safetensors
+    start: 25
+    side: "null"
+    guidance: [7]
+  S_perp25_C:
+    window_null: results/null_music_C_s2026/null_music_C_learned_zero.safetensors
+    start: 25
+    side: "null"
+    guidance: [7]

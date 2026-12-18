@@ -77,6 +77,7 @@ class Schedule:
     cads_noise: torch.Tensor
     cads_tau: torch.Tensor
     cads_psi: torch.Tensor
+    side_scale: torch.Tensor | None = None
 
     @property
     def steps(self) -> int:
@@ -97,4 +98,5 @@ def build_schedule(variants, guidance, window_nulls, steps: int, curves=None) ->
         cads_noise=torch.tensor([v.cads_noise for v in variants], dtype=torch.float32),
         cads_tau=torch.tensor([v.cads_tau for v in variants], dtype=torch.float32),
         cads_psi=torch.tensor([v.cads_psi for v in variants], dtype=torch.float32),
+        side_scale=torch.tensor([v.side_scale for v in variants], dtype=torch.float32),
     )

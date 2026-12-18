@@ -349,6 +349,8 @@ class StableAudio:
                     if side_noise is not None:
                         r = random_side(u, c, s, side_noise)
                         s = torch.where(side_random.view(-1, 1, 1), r, s)
+                    if schedule.side_scale is not None:
+                        s = s * schedule.side_scale.to(dev).view(-1, 1, 1)
                     plain = combine_cfg(u, c, g).float()
                     v_side = (plain + (1 - g.float()).view(-1, 1, 1) * s).to(v.dtype)
                     v = torch.where(side[:, k].view(-1, 1, 1), v_side, v)

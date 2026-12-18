@@ -217,3 +217,31 @@ def test_isolation_config_pairs_with_ablation():
     late = dev.variants["S_late25"]
     for v in iso.variants.values():
         assert (v.window_null, v.start) == (late.window_null, late.start)
+
+
+def test_side_scale_is_dose_of_the_side_part():
+    with pytest.raises(ValueError):
+        V(side_scale=2.0)
+    assert "side_scale" not in V(window_null="n", side="null").model_dump()
+    sao = _ToySAO()
+    zero, other = torch.zeros(sao.text_shape), torch.randn(sao.text_shape)
+    nulls = [other, other]
+    plain = _run(sao, [V(), V()])
+    perp = _run(sao, [V(window_null="n", start=4, side="null")] * 2, nulls=nulls)
+    one = _run(sao, [V(window_null="n", start=4, side="null", side_scale=1.0)] * 2, nulls=nulls)
+    assert torch.equal(perp.latents, one.latents)
+    off = _run(sao, [V(window_null="n", start=4, side="null", side_scale=0.0)] * 2, nulls=nulls)
+    assert torch.allclose(off.latents, plain.latents, atol=1e-6)
+    neg = _run(sao, [V(window_null="n", start=4, side="null", side_scale=-1.0)] * 2, nulls=nulls)
+    assert not torch.allclose(neg.latents, perp.latents)
+    assert not torch.allclose(neg.latents, plain.latents)
+
+
+def test_rotated_null_keeps_norms_and_angles():
+    from audiocfg.nulls.variants import rotated_null
+
+    x = torch.randn(5, 16)
+    r = rotated_null(x, 1)
+    assert torch.allclose(r.norm(dim=1), x.norm(dim=1), atol=1e-5)
+    assert torch.allclose(r @ r.T, x @ x.T, atol=1e-4)
+    assert torch.equal(r, rotated_null(x, 1)) and not torch.allclose(r, x)

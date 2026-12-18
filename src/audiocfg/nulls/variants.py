@@ -33,6 +33,14 @@ def load_null(path: str | Path) -> torch.Tensor:
     return load_file(str(path))[NULL_KEY]
 
 
+def rotated_null(null_text: torch.Tensor, seed: int) -> torch.Tensor:
+    """Same norms and token-to-token angles, random orientation in the embedding space."""
+    gen = torch.Generator().manual_seed(seed)
+    q, r = torch.linalg.qr(torch.randn(null_text.shape[-1], null_text.shape[-1], generator=gen))
+    q = q * torch.sign(torch.diagonal(r))
+    return null_text.float() @ q
+
+
 def resolve_null(spec: str, sao=None) -> torch.Tensor | None:
     if spec == "zero":
         return None

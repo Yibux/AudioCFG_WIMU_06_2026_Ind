@@ -349,6 +349,60 @@ def select_dev(
     typer.echo(table[shown].round(3).to_string(index=False))
 
 
+@app.command("cause-report")
+def cause_report(
+    score_dirs: list[Path],
+    config: Path = Path("configs/cause.yaml"),
+    out: Path = Path("results/cause"),
+) -> None:
+    """Uwagi 7.12: additivity of the two null parts, PQ beyond PC and CLAP, PQ per CLAP, dose."""
+    import pandas as pd
+
+    from audiocfg.analysis.bootstrap import check_ci
+    from audiocfg.analysis.cause import additivity, dose, exchange, mediation, ref_slope
+    from audiocfg.repro.config import CauseConfig
+    from audiocfg.repro.manifest import build_manifest, write_manifest
+
+    cfg = CauseConfig.from_yaml(config)
+    scores = pd.concat([pd.read_parquet(d / "scores.parquet") for d in score_dirs])
+    scores = scores.drop_duplicates(["null", "prompt_id", "sample", "guidance"])
+    tables = {
+        "additivity": additivity(scores, cfg),
+        "mediation": mediation(scores, cfg),
+        "ref_slope": ref_slope(scores, cfg),
+        "exchange": exchange(scores, cfg),
+        "dose": dose(scores, cfg),
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    csv = dict(index=False, lineterminator="\n", float_format="%.6g")
+    paths = {}
+    for name, table in tables.items():
+        if table.empty:
+            continue
+        paths[name] = out / f"{name}.csv"
+        check_ci(table, name).to_csv(paths[name], **csv)
+    inputs = {f"scores_{d.name}": d / "scores.parquet" for d in score_dirs}
+    write_manifest(out / "manifest.json", build_manifest(cfg, inputs=inputs, outputs=paths))
+    for name in paths:
+        typer.echo(f"{name}:\n" + tables[name].round(3).to_string(index=False))
+
+
+@app.command("rotated-null")
+def rotated_null_cmd(
+    null: Path,
+    out: Path = typer.Option(..., help=".safetensors"),
+    seed: int = 2026,
+) -> None:
+    """Control null: same norms and token angles as NULL, random orientation (uwagi 7.12)."""
+    from audiocfg.nulls.variants import load_null, rotated_null, save_null
+
+    src = load_null(null)
+    rot = rotated_null(src, seed)
+    save_null(out, rot, {"source": null.as_posix(), "seed": seed, "kind": "rotated"})
+    cos = float((src.flatten() @ rot.flatten()) / (src.norm() * rot.norm()))
+    typer.echo(f"{out}: norm {rot.norm():.4f} (source {src.norm():.4f}), cos to source {cos:+.4f}")
+
+
 @app.command("null-replicas-report")
 def null_replicas_report(
     results: Path = Path("results"), out: Path = Path("results/null_replicas")

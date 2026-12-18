@@ -1,0 +1,21 @@
+# Uwagi 7.12: does the PQ and CLAP change come only from the side part of the null?
+# Pre: additivity of S_par + S_perp vs S_late, PQ beyond PC/CLAP, PQ per CLAP lost.
+# E1 dose (configs/ablation_cause.yaml): side push x alpha, Z is alpha = 0.
+name: cause
+master_seed: 2026
+output_dir: results
+
+ref: Z
+full: S_late25
+parts: [S_par25, S_perp25]
+additivity_g: 7.0
+variants: [S_perp25, S_late25]
+guidance: [4.5, 7.0]
+low_g: 2.0
+dose:
+  S_perp25_neg: -1.0
+  S_perp25_half: 0.5
+  S_perp25: 1.0
+  S_perp25_x2: 2.0
+dose_g: 7.0
+n_boot: 2000

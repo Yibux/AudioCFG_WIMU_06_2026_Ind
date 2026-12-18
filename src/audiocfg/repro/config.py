@@ -89,6 +89,8 @@ class Variant(BaseModel):
     # keep g along d and add the side part of the window null ("null") or a random one
     # of the same norm ("random")
     side: Literal["null", "random"] | None = None
+    # multiplies the side part: dose (0.5, 2) and sign (-1) of the push (uwagi 7.12)
+    side_scale: float = 1.0
     g_curve: str | None = None
     outside_g: float | None = None
     cads_noise: float = 0.0
@@ -101,6 +103,8 @@ class Variant(BaseModel):
             raise ValueError("parallel needs window_null and the zero null outside it")
         if self.side and (self.window_null is None or self.base_null != "zero" or self.parallel):
             raise ValueError("side needs window_null, the zero null outside it and no parallel")
+        if self.side_scale != 1.0 and self.side is None:
+            raise ValueError("side_scale needs side")
         if self.g_curve and self.window_null:
             raise ValueError("g_curve changes g only; use it with one null")
         if not 0 <= self.cads_tau[0] < self.cads_tau[1] <= 1:
@@ -113,6 +117,8 @@ class Variant(BaseModel):
         data = handler(self)
         if self.side is None:
             data.pop("side", None)
+        if self.side_scale == 1.0:
+            data.pop("side_scale", None)
         return data
 
 
@@ -180,6 +186,28 @@ class SelectConfig(StageConfig):
     pc_margin: float = 0.20
     prompt_clap_margin: float = 0.05
     prompt_net_max: float = 0.10
+    n_boot: int = 2000
+    level: float = 0.95
+
+
+class CauseConfig(StageConfig):
+    """Uwagi 7.12: does the PQ and CLAP change come only from the side part of the null?"""
+
+    ref: str = "Z"
+    full: str = "S_late25"
+    parts: tuple[str, ...] = ("S_par25", "S_perp25")
+    additivity_g: float = 7.0
+    variants: tuple[str, ...] = ("S_perp25", "S_late25")
+    guidance: tuple[float, ...] = (4.5, 7.0)
+    mediators: tuple[tuple[str, ...], ...] = (
+        ("PC",), ("PC", "clap"), ("PC", "CE", "clap"), ("PC", "CE", "clap", "peak")
+    )
+    # Z at this g stands for "the same CLAP by lowering g" (g* = 1.5-2.1, ablation_full_iso)
+    low_g: float = 2.0
+    # E1: side push scaled by alpha; Z is alpha = 0
+    dose: dict[str, float] = {}
+    dose_g: float = 7.0
+    metrics: tuple[str, ...] = ("PQ", "PC", "CE", "clap", "clap_general")
     n_boot: int = 2000
     level: float = 0.95
 
