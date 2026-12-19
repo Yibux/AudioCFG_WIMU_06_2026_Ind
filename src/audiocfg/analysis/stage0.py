@@ -107,3 +107,76 @@ def plot(blocks: pd.DataFrame, steps: pd.DataFrame, bins: pd.DataFrame, g: float
     fig.tight_layout()
     fig.savefig(path, dpi=130)
     plt.close(fig)
+
+
+def null_plane(beta: float, g_eff: float, rho: float, g: float) -> dict:
+    """Plane of u_Z, c, u_N in units |d| = 1: |s| and v endpoints of each variant."""
+    perp = rho / np.sqrt(1 - rho**2) * g_eff  # |(g - 1) s|
+    return {
+        "beta": beta, "g": g, "g_eff": g_eff, "rho": rho, "s": perp / (g - 1), "perp": perp,
+        "ratio": perp / g_eff,
+        "v": {"Z": (g, 0.0), "S_par": (g_eff, 0.0), "pełny null": (g_eff, -perp),
+              "S_perp": (g, -perp)},
+    }
+
+
+def plot_null_plane(geo: dict):
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyArrowPatch
+
+    def arrow(ax, a, b, color, lw=1.8, ls="-"):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=12, color=color,
+                                     lw=lw, linestyle=ls, shrinkA=0, shrinkB=0))
+
+    def corner(ax, p, u, v, k):
+        q = np.array(p)
+        ax.plot(*np.array([q + k * u, q + k * (u + v), q + k * v]).T, color="black", lw=0.7)
+
+    b, s, g, ge, perp = geo["beta"], geo["s"], geo["g"], geo["g_eff"], geo["perp"]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 5.2), gridspec_kw={"width_ratios": [1, 1.6]})
+
+    arrow(a1, (0, 0), (1, 0), "C4", 2.2)
+    arrow(a1, (0, 0), (b, 0), "C2", 3)
+    arrow(a1, (b, 0), (b, s), "C1", 1.8, "--")
+    arrow(a1, (0, 0), (b, s), "black", 1.2)
+    corner(a1, (b, 0), np.array([1, 0]), np.array([0, 1]), 0.07)
+    for (x, y), t, dx, dy in (((0, 0), "$u_Z$", -0.12, -0.12), ((1, 0), "$c$", 0.03, 0.05),
+                              ((b, s), "$u_N$", 0.05, 0.0)):
+        a1.plot(x, y, "o", color="black", ms=4)
+        a1.text(x + dx, y + dy, t, fontsize=12)
+    a1.text(0.55, -0.12, "$d = c - u_Z$", color="C4")
+    a1.text(b + 0.12, 0.06, rf"$\beta d$, β = {b:.3f}", color="C2", fontsize=9)
+    a1.text(b + 0.05, s / 2, rf"$s \perp d$" + f"\n|s| = {s:.2f}·|d|", color="C1")
+    a1.text(-0.12, s / 2 + 0.1, r"$\delta = u_N - u_Z = \beta d + s$", rotation=90, fontsize=9)
+    a1.set(xlim=(-0.3, 1.3), ylim=(-0.3, s + 0.25), aspect="equal",
+           title="Trzy punkty (jednostka: |d|)")
+
+    style = {"Z": ("dimgrey", "-"), "S_par": ("C2", "--"), "pełny null": ("C4", "-"),
+             "S_perp": ("C1", "-")}
+    for name, end in geo["v"].items():
+        arrow(a2, (0, 0), end, style[name][0], 2, style[name][1])
+    for x in (ge, g):
+        a2.plot([x, x], [0, -perp], color="grey", lw=0.6, ls=":")
+    corner(a2, (ge, 0), np.array([-1, 0]), np.array([0, -1]), 0.35)
+    f = 0.15 * perp / np.sqrt(2)
+    arrow(a2, (g, 0), (g + f, f), "C8", 1.6, ":")
+    rand = "S_rand\n(poza płaszczyzną,\nskrót\nperspektywiczny)"
+    a2.text(g + f + 0.1, f - 0.4, rand, fontsize=8)
+    a2.text(g + 0.15, -0.5, "Z", fontsize=10)
+    a2.text(ge - 1.2, -0.7, "S_par", color="C2", fontsize=10)
+    a2.text(ge - 0.2, -perp - 0.7, "pełny null", color="C4", ha="right", fontsize=10)
+    a2.text(g + 0.15, -perp - 0.7, "S_perp", color="C1", fontsize=10)
+    a2.text(0.3, -perp / 2, f"(g−1)|s| = {perp:.2f}", fontsize=9)
+    a2.text(ge / 2, 0.25, f"g_eff = {ge:.2f}", fontsize=9, ha="center")
+    a2.annotate("", (0.6, 1.6), (0.6, 0.6), arrowprops=dict(arrowstyle="-|>", color="C1"))
+    a2.text(0.8, 1.0, "kierunek s", color="C1", fontsize=8)
+    a2.axhline(0, color="lightgrey", lw=0.6, zorder=0)
+    ratio = f"część prostopadła / część wzdłuż d = {geo['ratio']:.2f}"
+    a2.set(xlim=(-0.6, g + 3.6), ylim=(-perp - 1.3, 2.4), aspect="equal",
+           title=f"Kroki v od $u_Z$, g = {g:g}: {ratio}")
+    for a in (a1, a2):
+        a.set_xticks([]), a.set_yticks([])
+        for sp in a.spines.values():
+            sp.set_visible(False)
+    fig.tight_layout()
+    return fig

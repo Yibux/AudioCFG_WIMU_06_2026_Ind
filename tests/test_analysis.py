@@ -298,3 +298,18 @@ def test_tally_skips_questions_missing_in_answers():
     pairs = make_pairs(_toy_clips())
     answers = pd.DataFrame({"listener": "x", "pair_id": pairs["pair_id"], "quality": "A"})
     assert set(tally(answers, pairs)["question"]) == {"quality"}
+
+
+def test_null_plane_recovers_side_length_from_projection():
+    import torch
+
+    from audiocfg.analysis.stage0 import null_plane
+    from audiocfg.models.sao import null_projection, side_part
+
+    gen = torch.Generator().manual_seed(0)
+    u, c, p = (torch.randn(1, 64, 32, generator=gen) for _ in range(3))
+    beta, g_eff, rho = null_projection(u, c, p, torch.tensor([7.0]))[0].tolist()
+    geo = null_plane(beta, g_eff, rho, 7.0)
+    s = side_part(u, c, p).flatten().norm() / (c - u).flatten().norm()
+    assert geo["s"] == pytest.approx(float(s), rel=1e-4)
+    assert geo["ratio"] == pytest.approx(rho / np.sqrt(1 - rho**2))

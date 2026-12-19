@@ -68,7 +68,7 @@
   },
   "config_class": "CauseConfig",
   "config_hash": "baf7d64deb75180a1037a8e910efe85395565861a3054d04ad71d5cffd10b460",
-  "created_utc": "2026-12-18T17:05:48+00:00",
+  "created_utc": "2026-12-18T18:31:48+00:00",
   "device": {
     "cuda": false,
     "cuda_version": null
@@ -76,8 +76,8 @@
   "extra": {},
   "git": {
     "branch": "feature/phase-0",
-    "commit": "51f5e76a6c75c79bf1a1faf45433022f7823c784",
-    "dirty": true
+    "commit": "7a6e7545b87f64f3f23889b8a5d204e085f5e586",
+    "dirty": false
   },
   "inputs": {
     "scores_score_ablation_dev_p0": {
